@@ -32,9 +32,11 @@ test("contact route in the production build", { timeout: 60000 }, async () => {
   const data = {
     name: "Synthetic Visitor",
     email: "visitor@example.com",
+    title: "Contact form check",
+    subject: "Synthetic contact test",
     inquiryType: "General enquiry",
     preferredContactMethod: "Email",
-    message: "Synthetic contact test",
+    message: "Synthetic contact test\n<img src=x onerror=alert(1)>",
   };
   try {
     const first = await start();
@@ -48,6 +50,11 @@ test("contact route in the production build", { timeout: 60000 }, async () => {
     assert.equal((await post(first, data, { "Content-Type": "text/plain" })).status, 415);
     assert.equal((await post(first, { ...data, message: "a".repeat(17000) })).status, 413);
     assert.equal((await post(first, { ...data, message: "a".repeat(3001) })).status, 400);
+    for (const field of Object.keys(data)) {
+      const { [field]: omitted, ...incomplete } = data;
+      assert.equal((await post(first, incomplete)).status, 400, `${field} is required`);
+      assert.equal((await post(first, { ...data, [field]: "   " })).status, 400, `${field} cannot be blank`);
+    }
     assert.equal((await post(first, { ...data, email: "not-an-email" })).status, 400);
     assert.equal((await post(first, { ...data, subject: "Header\r\ninjection" })).status, 400);
     assert.equal((await post(first, { ...data, to: "other@example.com" })).status, 400);
@@ -55,14 +62,20 @@ test("contact route in the production build", { timeout: 60000 }, async () => {
     assert.equal((await post(first, { ...data, subject: "Provider rejected" })).status, 503);
     const accepted = await post(first, data);
     assert.equal(accepted.status, 200);
-    assert.equal((await accepted.json()).success, true);
-    assert.equal((await post(second, data)).status, 200);
+    const acceptedBody = await accepted.json();
+    assert.equal(acceptedBody.success, true);
+    assert.equal(acceptedBody.confirmationSent, true);
+    const partial = await post(second, { ...data, subject: "Confirmation failure" });
+    assert.equal(partial.status, 200);
+    assert.equal((await partial.json()).confirmationSent, false);
     const limited = await post(second, data);
     assert.equal(limited.status, 429);
     assert.ok(Number(limited.headers.get("retry-after")) > 0);
 
     for (let i = 1; i <= 17; i++) {
-      assert.equal((await post(first, data, { "X-Forwarded-For": "192.0.2." + i })).status, 200);
+      const result = await post(first, data, { "X-Forwarded-For": "192.0.2." + i });
+      assert.equal(result.status, 200);
+      assert.equal((await result.json()).confirmationSent, true);
     }
     assert.equal((await post(second, data, { "X-Forwarded-For": "192.0.2.100" })).status, 429);
   } finally {

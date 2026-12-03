@@ -58,9 +58,9 @@ export async function submitContactMessage(input: {
   name: string;
   email: string;
   phone?: string;
-  title?: string;
-  inquiryType?: string;
-  preferredContactMethod?: string;
+  title: string;
+  inquiryType: string;
+  preferredContactMethod: string;
   subject: string;
   message: string;
   website: string;
@@ -70,10 +70,11 @@ export async function submitContactMessage(input: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  const result = (await response.json().catch(() => null)) as ApiResponse<never> | null;
+  const result = (await response.json().catch(() => null)) as (ApiResponse<never> & { confirmationSent?: boolean }) | null;
   if (!response.ok || result?.success !== true) {
     throw new ApiError(result?.message ?? "We couldn't send your message. Please try again.", response.status);
   }
+  return { confirmationSent: result.confirmationSent === true };
 }
 
 export function submitRegistration(input: {
