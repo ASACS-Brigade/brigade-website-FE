@@ -54,7 +54,7 @@ export async function apiRequest<T>(
   return (payload?.data ?? payload) as T;
 }
 
-export function submitContactMessage(input: {
+export async function submitContactMessage(input: {
   name: string;
   email: string;
   phone?: string;
@@ -63,11 +63,17 @@ export function submitContactMessage(input: {
   preferredContactMethod?: string;
   subject: string;
   message: string;
+  website: string;
 }) {
-  return apiRequest("/contact", {
+  const response = await fetch("/api/contact", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
+  const result = (await response.json().catch(() => null)) as ApiResponse<never> | null;
+  if (!response.ok || result?.success !== true) {
+    throw new ApiError(result?.message ?? "We couldn't send your message. Please try again.", response.status);
+  }
 }
 
 export function submitRegistration(input: {

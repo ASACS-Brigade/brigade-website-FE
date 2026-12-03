@@ -167,6 +167,29 @@ NEXT_PUBLIC_API_URL=https://your-backend-service.onrender.com/api/v1
 Important:
 
 - Variables beginning with `NEXT_PUBLIC_` are included in browser-delivered JavaScript. Never place passwords, database URLs, ImageKit private keys, Resend keys, JWT secrets, or admin credentials in them.
+
+### Contact delivery
+
+The public contact form posts to the Next.js Node route at /api/contact. It sends
+plain-text mail via Resend to the fixed brigade inbox, with the visitor's email
+as Reply-To. Registration and content still use the separate brigade API.
+
+Before deploying this route to Hostinger:
+
+1. In the brigade Resend team, verify mail.allsaintssurulerebrigade.com for sending.
+   Add only the exact sending records shown by Resend; do not edit root mail records.
+2. Create a Sending access API key restricted to the verified sender domain, then
+   set RESEND_API_KEY in the public site's Hostinger Environment variables.
+   The default sender is contact@mail.allsaintssurulerebrigade.com. Set the
+   optional CONTACT_FROM_EMAIL only when reusing another verified brigade sender.
+3. Deploy on main, check the live form, submit one clearly labeled synthetic test,
+   and confirm both the Resend delivery event and the message in the brigade inbox.
+
+Run pnpm run build, then node --test tests/contact.test.mjs. The test starts two
+production workers with a mocked Resend transport; it does not send mail. Rate
+counters contain no contact details and use the Node host's shared temporary
+directory. Move the limits to a central store if deploying to multiple hosts
+that do not share this filesystem.
 - Restart `pnpm dev` after changing `.env.local`.
 - Set the same variable in the Vercel project settings before deploying.
 - Do not commit `.env.local`; it is intentionally ignored by Git.

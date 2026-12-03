@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { Send, CheckCircle } from "lucide-react";
 import FadeIn from "../../layout/fade-in";
-import { submitContactMessage } from "../../../lib/api";
+import { ApiError, submitContactMessage } from "../../../lib/api";
+import { contactLimits, enquiryTypes, replyMethods } from "../../../lib/contact-fields";
 
 type FormState = {
   fullName: string;
@@ -50,8 +51,10 @@ export default function ContactForm() {
     setSubmitError("");
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loading) return;
+    const website = String(new FormData(e.currentTarget).get("website") ?? "");
     const errs = validate(form);
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setLoading(true);
@@ -67,10 +70,13 @@ export default function ContactForm() {
         preferredContactMethod: form.preferredContactMethod,
         subject: form.subject || form.inquiryType,
         message: form.message,
+        website,
       });
       setSubmitted(true);
-    } catch {
-      setSubmitError("We couldn't send your message right now. Please try again.");
+    } catch (error) {
+      setSubmitError(error instanceof ApiError
+        ? error.message
+        : "We couldn't reach the website. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -79,7 +85,7 @@ export default function ContactForm() {
   if (submitted) {
     return (
       <FadeIn>
-        <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+        <div role="status" className="flex flex-col items-center justify-center gap-4 py-16 text-center">
           <CheckCircle size={48} style={{ color: "#D4A017" }} />
           <h3 className="text-lg font-bold text-foreground">Message Sent!</h3>
           <p className="text-sm text-muted max-w-xs">
@@ -117,7 +123,11 @@ export default function ContactForm() {
       <div className="rounded-xl border border-border bg-background p-6 sm:p-8 shadow-sm">
         <h2 className="text-lg font-bold text-heading mb-6">Get In Touch</h2>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate aria-busy={loading} className="flex flex-col gap-4">
+          <div hidden>
+            <label htmlFor="contact-website">Leave this field empty</label>
+            <input id="contact-website" name="website" tabIndex={-1} autoComplete="off" />
+          </div>
           {/* Full Name */}
           <div>
             <label className="block text-xs font-medium text-muted mb-1.5">
@@ -126,6 +136,7 @@ export default function ContactForm() {
             <input
               type="text"
               name="fullName"
+              maxLength={contactLimits.name}
               placeholder="Enter your name"
               value={form.fullName}
               onChange={handleChange}
@@ -144,6 +155,7 @@ export default function ContactForm() {
             <input
               type="email"
               name="email"
+              maxLength={contactLimits.email}
               placeholder="Enter your email address"
               value={form.email}
               onChange={handleChange}
@@ -162,6 +174,7 @@ export default function ContactForm() {
             <input
               type="tel"
               name="phone"
+              maxLength={contactLimits.phone}
               placeholder="Enter your phone number"
               value={form.phone}
               onChange={handleChange}
@@ -177,6 +190,7 @@ export default function ContactForm() {
               <input
                 type="text"
                 name="title"
+                maxLength={contactLimits.title}
                 placeholder="Short title for your message"
                 value={form.title}
                 onChange={handleChange}
@@ -194,9 +208,7 @@ export default function ContactForm() {
                 onChange={handleChange}
                 className={inputBase}
               >
-                <option>Email</option>
-                <option>Phone call</option>
-                <option>WhatsApp</option>
+                {replyMethods.map((method) => <option key={method}>{method}</option>)}
               </select>
             </div>
           </div>
@@ -212,11 +224,7 @@ export default function ContactForm() {
                 onChange={handleChange}
                 className={inputBase}
               >
-                <option>General enquiry</option>
-                <option>Membership and registration</option>
-                <option>Events and parade</option>
-                <option>Partnership or sponsorship</option>
-                <option>Pastoral or prayer request</option>
+                {enquiryTypes.map((type) => <option key={type}>{type}</option>)}
               </select>
             </div>
 
@@ -227,6 +235,7 @@ export default function ContactForm() {
               <input
                 type="text"
                 name="subject"
+                maxLength={contactLimits.subject}
                 placeholder="What should we help with?"
                 value={form.subject}
                 onChange={handleChange}
@@ -242,6 +251,7 @@ export default function ContactForm() {
             </label>
             <textarea
               name="message"
+              maxLength={contactLimits.message}
               rows={5}
               placeholder="Type your message here..."
               value={form.message}
@@ -273,7 +283,7 @@ export default function ContactForm() {
           </button>
 
           {submitError && (
-            <p className="text-sm font-medium text-red-500">{submitError}</p>
+            <p role="alert" className="text-sm font-medium text-red-500">{submitError}</p>
           )}
         </form>
       </div>
