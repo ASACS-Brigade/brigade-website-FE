@@ -1,5 +1,5 @@
 "use client";
-import { MapPin, Phone, Mail, Clock } from "lucide-react";
+import { MapPin, Mail, Clock } from "lucide-react";
 import FadeIn from "../../layout/fade-in";
 
 const info = [
@@ -10,11 +10,6 @@ const info = [
       "All Saints Anglican Church,",
       "Surulere, Lagos, Nigeria.",
     ],
-  },
-  {
-    icon: Phone,
-    label: "Call Us",
-    lines: ["+234 (0)1 123 4567", "+234 (0)1 234 0678"],
   },
   {
     icon: Mail,

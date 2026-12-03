@@ -4,7 +4,8 @@ import { isIP } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { contactLimits, enquiryTypes, replyMethods } from "./contact-fields";
+import { contactSubmission } from "./contact-fields";
+import { createContactEmails } from "./contact-email";
 
 const site = "allsaintssurulerebrigade.com";
 const recipient = "bbgb.asacs@gmail.com";
@@ -13,23 +14,10 @@ const maxBytes = 16 * 1024;
 const windowMs = 15 * 60 * 1000;
 const unavailable = "The form is temporarily unavailable. Please try again or email us directly.";
 
-const line = (max: number) => z.string().trim().max(max).regex(/^[^\p{Cc}\u2028\u2029]*$/u);
-const submission = z.strictObject({
-  name: line(contactLimits.name).pipe(z.string().min(1)),
-  email: line(contactLimits.email).pipe(z.email()),
-  phone: line(contactLimits.phone).optional(),
-  title: line(contactLimits.title).optional(),
-  inquiryType: z.enum(enquiryTypes),
-  preferredContactMethod: z.enum(replyMethods),
-  subject: line(contactLimits.subject).optional(),
-  message: z.string().trim().min(1).max(contactLimits.message),
-  website: z.literal("").optional(),
-});
-
-function reply(status: number, message: string, retryAfter?: number) {
+function reply(status: number, message: string, retryAfter?: number, confirmationSent?: boolean) {
   const headers = new Headers({ "Cache-Control": "no-store" });
   if (retryAfter) headers.set("Retry-After", String(retryAfter));
-  return Response.json({ success: status < 300, message }, { status, headers });
+  return Response.json({ success: status < 300, message, confirmationSent }, { status, headers });
 }
 
 function allowedOrigin(request: Request) {
@@ -120,7 +108,7 @@ export async function handleContact(request: Request) {
     if (error instanceof RangeError) return reply(413, "Your message is too large. Please shorten it.");
     return reply(400, "The message could not be read. Please check your details.");
   }
-  const result = submission.safeParse(data);
+  const result = contactSubmission.safeParse(data);
   if (!result.success) return reply(400, "Please check your details and message length.");
 
   const key = process.env.RESEND_API_KEY?.trim();
@@ -136,6 +124,7 @@ export async function handleContact(request: Request) {
     const retryAfter = await reserve(request, key);
     if (retryAfter) return reply(429, "Too many messages. Please try again later.", retryAfter);
 
+    const { notification, confirmation } = createContactEmails(fields);
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
@@ -143,17 +132,7 @@ export async function handleContact(request: Request) {
         from: "All Saints Surulere Brigade <" + sender + ">",
         to: [recipient],
         reply_to: fields.email,
-        subject: "[Brigade contact] " + (fields.subject || fields.title || fields.inquiryType),
-        text: [
-          "Name: " + fields.name,
-          "Email: " + fields.email,
-          ...(fields.phone ? ["Phone: " + fields.phone] : []),
-          ...(fields.title ? ["Title: " + fields.title] : []),
-          "Enquiry: " + fields.inquiryType,
-          "Preferred reply: " + fields.preferredContactMethod,
-          "",
-          fields.message,
-        ].join("\n"),
+        ...notification,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
@@ -161,7 +140,29 @@ export async function handleContact(request: Request) {
     if (!response.ok) return reply(503, unavailable);
     const receipt = await response.json();
     if (typeof receipt?.id !== "string" || !receipt.id) return reply(503, unavailable);
-    return reply(200, "Your message was accepted for delivery.");
+    // The enquiry is already delivered to Resend. A receipt failure must not invite duplicate submissions.
+    let confirmationSent = false;
+    try {
+      const acknowledgement = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: "All Saints Surulere Brigade <" + sender + ">",
+          to: [fields.email],
+          reply_to: recipient,
+          ...confirmation,
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (acknowledgement.ok) {
+        const receipt = await acknowledgement.json();
+        confirmationSent = typeof receipt?.id === "string" && Boolean(receipt.id);
+      }
+    } catch {
+      // Do not log the visitor's details or discard an accepted enquiry.
+    }
+    return reply(200, "Your message was accepted for delivery.", undefined, confirmationSent);
   } catch {
     return reply(503, unavailable);
   }
