@@ -1,8 +1,9 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ImageOff } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import FadeIn from "../../layout/fade-in";
 import Container from "../../layout/container";
 import {
@@ -11,14 +12,28 @@ import {
   eventMonth,
 } from "../../../constants/events";
 
+const eventsPerPage = 3;
+const pageButton = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold text-heading hover:border-secondary focus-visible:ring-2 focus-visible:ring-secondary disabled:opacity-45";
+
 export default function PastEvents({ events }: { events: BrigadeEvent[] }) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const totalPages = Math.max(1, Math.ceil(events.length / eventsPerPage));
+  const page = Math.min(currentPage, totalPages);
+  const visible = events.slice((page - 1) * eventsPerPage, page * eventsPerPage);
+
+  function changePage(next: number) {
+    setCurrentPage(next);
+    heading.current?.focus();
+  }
+
   return (
     <section className="pb-16 sm:pb-20">
       <Container>
         <FadeIn>
           <div className="mb-6 flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-heading sm:text-2xl">
+              <h2 ref={heading} tabIndex={-1} className="scroll-mt-28 text-xl font-bold text-heading sm:text-2xl">
                 Past Events
               </h2>
               <p className="mt-1 text-sm text-muted">
@@ -38,7 +53,7 @@ export default function PastEvents({ events }: { events: BrigadeEvent[] }) {
 
         <FadeIn>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {events.map((event) => (
+            {visible.map((event) => (
               <Link
                 key={event.id}
                 href={event.href}
@@ -49,6 +64,7 @@ export default function PastEvents({ events }: { events: BrigadeEvent[] }) {
                     src={event.image}
                     alt={event.title}
                     fill
+                    sizes="(min-width: 640px) 33vw, 100vw"
                     className="object-cover transition duration-700 group-hover:scale-110"
                   />
                 ) : (
@@ -82,6 +98,22 @@ export default function PastEvents({ events }: { events: BrigadeEvent[] }) {
             ))}
           </div>
         </FadeIn>
+
+        {events.length === 0 && <p className="text-sm text-muted">No past events have been published yet.</p>}
+
+        {totalPages > 1 && (
+          <nav aria-label="Past events pagination" className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:justify-end">
+            <button type="button" disabled={page <= 1} onClick={() => changePage(page - 1)} className={pageButton}>
+              <ChevronLeft size={15} aria-hidden="true" /> Previous
+            </button>
+            <span className="text-sm font-semibold tabular-nums text-muted" aria-live="polite">
+              Page {page} of {totalPages}
+            </span>
+            <button type="button" disabled={page >= totalPages} onClick={() => changePage(page + 1)} className={pageButton}>
+              Next <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          </nav>
+        )}
       </Container>
     </section>
   );

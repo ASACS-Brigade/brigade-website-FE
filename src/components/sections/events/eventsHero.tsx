@@ -1,16 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { BrigadeEvent } from "../../../constants/events";
 import Container from "../../layout/container";
-import CalendarModal from "./calendarModal";
 
-export default function EventsHero({ events }: { events: BrigadeEvent[] }) {
-  const [calendarOpen, setCalendarOpen] = useState(false);
-
+export default function EventsHero({ onOpenCalendar }: { onOpenCalendar: () => void }) {
   return (
     <>
       <section className="relative min-h-145 overflow-hidden md:min-h-160">
@@ -63,7 +58,7 @@ export default function EventsHero({ events }: { events: BrigadeEvent[] }) {
 
                 <button
                   type="button"
-                  onClick={() => setCalendarOpen(true)}
+                  onClick={onOpenCalendar}
                   className="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-white/80 px-6 py-3 text-center text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:border-secondary hover:bg-white hover:text-primary focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary sm:w-auto md:text-base"
                 >
                   Open Calendar
@@ -74,11 +69,6 @@ export default function EventsHero({ events }: { events: BrigadeEvent[] }) {
         </Container>
       </section>
 
-      <CalendarModal
-        events={events}
-        open={calendarOpen}
-        onClose={() => setCalendarOpen(false)}
-      />
     </>
   );
 }

@@ -11,6 +11,7 @@ import {
   type GalleryYear,
 } from "../../data/gallery";
 import { apiRequest } from "./api";
+import { brigadeDate } from "./event-calendar";
 
 type PaginatedResponse<T> = {
   items: T[];
@@ -111,10 +112,6 @@ export type GalleryCategoryCard = {
   description: string;
 };
 
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function splitParagraphs(content?: string | null) {
   return (content ?? "")
     .split(/\n{2,}/)
@@ -203,7 +200,7 @@ function normalizeEvent(event: ApiEvent, fallback?: BrigadeEvent): BrigadeEvent 
   return {
     id: event.slug,
     title: event.title,
-    date: event.startsAt.slice(0, 10),
+    date: brigadeDate(new Date(event.startsAt)),
     time: event.time ?? fallback?.time ?? "Time to be announced",
     location: event.location,
     description: event.description,
@@ -371,11 +368,12 @@ export async function getEventsData() {
   const liveEvents =
     response?.items.map((event) => normalizeEvent(event)) ?? [];
   const events = liveEvents;
-  const today = todayIsoDate();
+  const today = brigadeDate();
   const upcoming = sortEvents(events.filter((event) => event.date >= today));
   const past = sortEvents(events.filter((event) => event.date < today)).reverse();
 
   return {
+    today,
     events: sortEvents(events),
     featuredEvent:
       events.find((event) => event.featured) ?? upcoming[0] ?? events[0],
