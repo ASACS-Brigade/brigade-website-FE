@@ -388,8 +388,9 @@ export async function getEventDetailData(slug: string) {
     (event) => event.id === slug || event.href.endsWith(`/${slug}`),
   );
   const response = await getApiOrNull<ApiEvent>(`/events/${slug}`);
+  const event = response ? normalizeEvent(response, fallback) : fallback;
 
-  return response ? normalizeEvent(response, fallback) : fallback ?? null;
+  return event ? { ...event, body: response?.content?.trim() ? response.content : event.writeup.join("\n\n") } : null;
 }
 
 export async function getGalleryData() {

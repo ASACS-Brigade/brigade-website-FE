@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Clock3, ImageOff, MapPin } from "lucide-react";
 import Container from "../../../components/layout/container";
 import OutreachSponsorsMarquee from "../../../components/shared/outreach-sponsors-marquee";
+import RichContentRenderer from "../../../components/shared/rich-content-renderer";
 import { eventFullDate } from "../../../constants/events";
 import { getEventDetailData } from "../../../lib/content-api";
 
@@ -84,7 +85,7 @@ export default async function EventDetailPage({
             Back To Events
           </Link>
 
-          <div className="mt-8 max-w-4xl">
+          <div className="mt-8 max-w-4xl wrap-anywhere">
             <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-secondary">
               Event Story
             </span>
@@ -119,16 +120,14 @@ export default async function EventDetailPage({
 
       <section className="py-14 sm:py-18 lg:py-20">
         <Container>
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(300px,0.35fr)]">
-            <article className="rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
-              <h2 className="text-2xl font-bold text-heading">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.42fr)] lg:gap-10">
+            <article aria-labelledby="event-body-heading" className="min-w-0 rounded-lg border border-border bg-card p-4 shadow-sm sm:p-8">
+              <h2 id="event-body-heading" className="text-2xl font-bold text-heading">
                 About The Event
               </h2>
 
-              <div className="mt-5 space-y-5 text-base leading-8 text-muted">
-                {event.writeup.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
+              <div className="mt-5">
+                <RichContentRenderer content={event.body} />
               </div>
 
               {event.videoUrl ? (
@@ -141,7 +140,7 @@ export default async function EventDetailPage({
                       src={event.videoUrl}
                       controls
                       preload="metadata"
-                      className="aspect-video w-full bg-black"
+                      className="block aspect-video w-full max-w-full bg-black"
                     >
                       Your browser does not support the video tag.
                     </video>
@@ -150,7 +149,7 @@ export default async function EventDetailPage({
               ) : null}
             </article>
 
-            <aside className="self-start rounded-lg border border-border bg-card p-6 shadow-sm">
+            <aside className="min-w-0 wrap-anywhere rounded-lg border border-border bg-card p-4 shadow-sm sm:p-6">
               <h2 className="text-xl font-bold text-heading">Quick Details</h2>
               <dl className="mt-5 space-y-4 text-sm">
                 <div>
