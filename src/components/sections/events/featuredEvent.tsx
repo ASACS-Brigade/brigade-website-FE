@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Calendar, Clock, ImageOff, MapPin } from "lucide-react";
+import { Calendar, Clock, ImageOff, MapPin } from "lucide-react";
 import FadeIn from "../../layout/fade-in";
 import {
   BrigadeEvent,
@@ -55,7 +55,9 @@ export default function FeaturedEvent({ event }: { event: BrigadeEvent }) {
             </span>
 
             <h3 className="text-2xl font-bold leading-tight text-foreground sm:text-3xl">
-              {event.title}
+              <Link href={event.href} className="underline-offset-4 hover:underline focus-visible:underline">
+                {event.title}
+              </Link>
             </h3>
 
             <div className="my-5 flex flex-col gap-3">
@@ -73,17 +75,9 @@ export default function FeaturedEvent({ event }: { event: BrigadeEvent }) {
               </div>
             </div>
 
-            <p className="mb-6 text-sm leading-7 text-muted sm:text-base">
+            <p className="text-sm leading-7 text-muted sm:text-base">
               {event.description}
             </p>
-
-            <Link
-              href={event.href}
-              className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-lg bg-secondary px-5 py-2.5 text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-[#b98c22] focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-offset-2 focus:ring-offset-background"
-            >
-              Register a Spot
-              <ArrowRight size={16} />
-            </Link>
           </div>
         </article>
       </FadeIn>

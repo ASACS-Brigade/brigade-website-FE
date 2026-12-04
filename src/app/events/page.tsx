@@ -1,4 +1,3 @@
-import EventsHero from "../../components/sections/events/eventsHero";
 import EventsPageContent from "../../components/sections/events/eventsPageContent";
 import { getEventsData } from "../../lib/content-api";
 
@@ -9,13 +8,13 @@ export const metadata = {
 };
 
 export default async function EventsPage() {
-  const { events, featuredEvent, upcomingEvents, pastEvents } =
+  const { events, featuredEvent, upcomingEvents, pastEvents, today } =
     await getEventsData();
 
   return (
     <main>
-      <EventsHero events={events} />
       <EventsPageContent
+        today={today}
         events={events}
         featured={featuredEvent}
         upcoming={upcomingEvents}
